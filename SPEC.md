@@ -40,3 +40,27 @@ Le badge précise toujours « selon nos relevés ».
 
 ## Ordre de travail
 Commencer par les adaptateurs Fnac et Darty, avec des tests sur des pages HTML enregistrées, puis les règles du verdict avec leurs tests.
+
+## Décisions d'implémentation
+
+Précisions apportées aux règles ci-dessus, validées avant le développement.
+
+### Verdict
+- **Ordre d'évaluation** : pas assez de données → prix gonflé → vraie promo → promo légère. « Prix gonflé » l'emporte donc sur « vraie promo » quand le prix barré est trompeur.
+- **Trou dans les règles** : plus de 10 % sous la médiane des 90 jours mais pas au plus bas des 30 jours → **promo légère**.
+- **Pas de prix barré affiché** : verdict calculé sur le prix seul ; la règle des 30 jours est « sans objet ».
+- **Relevés** : un seul par produit et par jour (le dernier). Le relevé du jour compte pour atteindre 3 relevés, mais médiane et plus bas sont calculés sur les jours **précédents** uniquement (la loi parle des 30 jours *précédents*).
+- **« Au plus bas des 30 jours »** : tolérance de 1 %.
+- **Limites** : exactement 5 % au-dessus du plus bas = conforme ; exactement 10 % sous la médiane = promo légère (il faut *plus* de 10 %) ; 3 relevés sur 14 jours = suffisant.
+- **Aucun relevé dans les 30 jours précédents** : règle des 30 jours « inconnue », pas de vraie promo possible.
+- Les comparaisons se font en centimes entiers ; les jours sont des jours calendaires en heure locale.
+
+### Extraction
+- JSON-LD : on prend la **première** offre (offre principale du site), pas la moins chère (souvent de l'occasion marketplace). Les blocs JSON-LD mal formés courants (virgules finales, retours à la ligne) sont tolérés.
+- Seuls les Product de premier niveau (racine, `@graph`, `mainEntity`) sont pris en compte, pour ne pas confondre une page catégorie (ItemList) avec une fiche.
+- Un prix barré inférieur ou égal au prix actuel est ignoré.
+
+### Technique
+- Manifest V3 aussi pour Firefox ; aucune permission hormis les host_permissions des 6 sites ; `data_collection_permissions: none` pour Firefox.
+- Les fixtures HTML sont pour l'instant **synthétiques** (sites inaccessibles depuis l'environnement de développement), voir `tests/fixtures/README.md`.
+- Tests Playwright automatisés sur Chromium uniquement ; Firefox est construit mais testé à la main.
